@@ -10,6 +10,9 @@ import {
   ensureExecutionPermissions,
 } from './scripts/utils';
 import { BrowserType, parseBrowserType, detectInstalledBrowsers } from './scripts/browser-config';
+import serverInstance from './server';
+import { NATIVE_SERVER_PORT } from './constant';
+import chromeBridgeServer from './chrome-bridge-server';
 
 // Import writeNodePath from postinstall
 async function writeNodePath(): Promise<void> {
@@ -184,6 +187,31 @@ program
       console.log(colorText(`Updated URL: ${config.url}`, 'blue'));
     } catch (error: any) {
       console.error(colorText(`Failed to update port: ${error.message}`, 'red'));
+      process.exit(1);
+    }
+  });
+
+program
+  .command('start-server')
+  .description('Run MCP HTTP server and Chrome Bridge WebSocket server')
+  .option('-p, --port <port>', 'Port for MCP server (overrides config)', NATIVE_SERVER_PORT.toString())
+  .action(async (options) => {
+    try {
+      const mcpPort = parseInt(options.port, 10);
+      
+      console.log(colorText(`Starting MCP HTTP server on port ${mcpPort}...`, 'blue'));
+      await serverInstance.start(mcpPort);
+      
+      console.log(colorText('Starting Chrome Bridge WebSocket server on port 3333...', 'blue'));
+      await chromeBridgeServer.start(); // 3333 포트는 하드코딩됨
+      
+      console.log(colorText('✓ Both servers are running.', 'green'));
+      console.log(colorText('Press Ctrl+C to stop the servers.', 'blue'));
+
+      process.stdin.resume(); // 프로세스 종료 방지
+      
+    } catch (error: any) {
+      console.error(colorText(`Failed to start servers: ${error.message}`, 'red'));
       process.exit(1);
     }
   });

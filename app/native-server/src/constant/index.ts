@@ -21,7 +21,7 @@ export const TIMEOUTS = {
 export const SERVER_CONFIG = {
   HOST: '127.0.0.1',
   CORS_ORIGIN: true,
-  LOGGER_ENABLED: false,
+  LOGGER_ENABLED: true,
 } as const;
 
 // HTTP Status codes

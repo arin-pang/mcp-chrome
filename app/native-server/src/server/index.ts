@@ -7,7 +7,6 @@ import {
   HTTP_STATUS,
   ERROR_MESSAGES,
 } from '../constant';
-import { NativeMessagingHost } from '../native-messaging-host';
 import { SSEServerTransport } from '@modelcontextprotocol/sdk/server/sse.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { randomUUID } from 'node:crypto';
@@ -22,7 +21,6 @@ interface ExtensionRequestPayload {
 export class Server {
   private fastify: FastifyInstance;
   public isRunning = false; // Changed to public or provide a getter
-  private nativeHost: NativeMessagingHost | null = null;
   private transportsMap: Map<string, StreamableHTTPServerTransport | SSEServerTransport> =
     new Map();
 
@@ -31,12 +29,7 @@ export class Server {
     this.setupPlugins();
     this.setupRoutes();
   }
-  /**
-   * Associate NativeMessagingHost instance
-   */
-  public setNativeHost(nativeHost: NativeMessagingHost): void {
-    this.nativeHost = nativeHost;
-  }
+
 
   private async setupPlugins(): Promise<void> {
     await this.fastify.register(cors, {
@@ -45,45 +38,6 @@ export class Server {
   }
 
   private setupRoutes(): void {
-    // for ping
-    this.fastify.get(
-      '/ask-extension',
-      async (request: FastifyRequest<{ Body: ExtensionRequestPayload }>, reply: FastifyReply) => {
-
-        if (!this.nativeHost) {
-          return reply
-            .status(HTTP_STATUS.INTERNAL_SERVER_ERROR)
-            .send({ error: ERROR_MESSAGES.NATIVE_HOST_NOT_AVAILABLE });
-        }
-        if (!this.isRunning) {
-          return reply
-            .status(HTTP_STATUS.INTERNAL_SERVER_ERROR)
-            .send({ error: ERROR_MESSAGES.SERVER_NOT_RUNNING });
-        }
-
-        try {
-          // wait from extension message
-          const extensionResponse = await this.nativeHost.sendRequestToExtensionAndWait(
-            request.query,
-            'process_data',
-            TIMEOUTS.EXTENSION_REQUEST_TIMEOUT,
-          );
-          return reply.status(HTTP_STATUS.OK).send({ status: 'success', data: extensionResponse });
-        } catch (error: any) {
-          if (error.message.includes('timed out')) {
-            return reply
-              .status(HTTP_STATUS.GATEWAY_TIMEOUT)
-              .send({ status: 'error', message: ERROR_MESSAGES.REQUEST_TIMEOUT });
-          } else {
-            return reply.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).send({
-              status: 'error',
-              message: `Failed to get response from extension: ${error.message}`,
-            });
-          }
-        }
-      },
-    );
-
     // Compatible with SSE
     this.fastify.get('/sse', async (_, reply) => {
       try {
@@ -235,12 +189,9 @@ export class Server {
     });
   }
 
-  public async start(port = NATIVE_SERVER_PORT, nativeHost: NativeMessagingHost): Promise<void> {
-    if (!this.nativeHost) {
-      this.nativeHost = nativeHost; // Ensure nativeHost is set
-    } else if (this.nativeHost !== nativeHost) {
-      this.nativeHost = nativeHost; // Update to the passed instance
-    }
+  public async start(
+    port = NATIVE_SERVER_PORT,
+  ): Promise<void> {
 
     if (this.isRunning) {
       return;
@@ -250,8 +201,13 @@ export class Server {
       await this.fastify.listen({ port, host: SERVER_CONFIG.HOST });
       this.isRunning = true; // Update running status
       // No need to return, Promise resolves void by default
+      this.fastify.log.info(`Server listening on http://${SERVER_CONFIG.HOST}:${port}`);
+      console.log(
+        `[INFO] Server listening on http://${SERVER_CONFIG.HOST}:${port}`,
+      );
     } catch (err) {
       this.isRunning = false; // Startup failed, reset status
+      this.fastify.log.error(`Server start error: ${err}`); // 에러 로깅
       // Throw error instead of exiting directly, let caller (possibly NativeHost) handle
       throw err; // or return Promise.reject(err);
       // process.exit(1); // Not recommended to exit directly here

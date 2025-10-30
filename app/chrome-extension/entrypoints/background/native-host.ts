@@ -1,6 +1,6 @@
 // app/chrome-extension/entrypoints/background/native-host.ts
 import { v4 as uuidv4 } from 'uuid'; // [추가] requestId 생성을 위해 임포트
-import { NativeMessageType } from 'chrome-mcp-shared';
+import { NativeMessageType, TOOL_NAMES } from 'chrome-mcp-shared';
 import { CHROME_WS_PORT, NATIVE_HOST } from '~/common/constants';
 import { handleCallTool, ToolCallParam } from '~/entrypoints/background/tools';
 import { ToolResult } from '~/common/tool-handler';
@@ -11,6 +11,13 @@ const PING_INTERVAL_MS = 25 * 1000; // 25초
 let pingIntervalId: NodeJS.Timeout | null = null;
 
 export const NATIVE_HOST_NAME = NATIVE_HOST.NAME;
+
+const NATIVE_TOOL_NAMES = new Set([
+  TOOL_NAMES.BROWSER.KEYBOARD
+  // 만약 다른 툴 (예: FILE_UPLOAD)도 OS 권한이 필요하다면 여기에 추가
+  // TOOL_NAMES.BROWSER.FILE_UPLOAD, 
+]);
+
 
 let ws: WebSocket | null = null;
 let isConnecting = false; // [추가] 서버로 보낸 요청 추적용 Map

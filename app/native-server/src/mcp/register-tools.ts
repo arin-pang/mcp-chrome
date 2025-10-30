@@ -4,8 +4,8 @@ import {
   CallToolResult,
   ListToolsRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js';
-import nativeMessagingHostInstance from '../native-messaging-host';
 import { NativeMessageType, TOOL_SCHEMAS } from 'chrome-mcp-shared';
+import chromeBridgeServer from '../chrome-bridge-server';
 
 export const setupTools = (server: Server) => {
   // List tools handler
@@ -19,14 +19,14 @@ export const setupTools = (server: Server) => {
 
 const handleToolCall = async (name: string, args: any): Promise<CallToolResult> => {
   try {
-    // 发送请求到Chrome扩展并等待响应
-    const response = await nativeMessagingHostInstance.sendRequestToExtensionAndWait(
+    // 2. nativeMessagingHostInstance -> chromeBridgeServer 로 변경
+    const response = await chromeBridgeServer.sendRequestToExtensionAndWait(
       {
         name,
         args,
       },
       NativeMessageType.CALL_TOOL,
-      30000, // 30秒超时
+      30000, // 30초 타임아웃
     );
     if (response.status === 'success') {
       return response.data;

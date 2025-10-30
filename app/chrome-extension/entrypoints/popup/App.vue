@@ -52,12 +52,12 @@
             />
           </div>
 
-          <button class="connect-button" :disabled="isConnecting" @click="testNativeConnection">
+          <button class="connect-button" :disabled="isConnecting" @click="pingServer">
             <BoltIcon />
             <span>{{
               isConnecting
                 ? getMessage('connectingStatus')
-                : nativeConnectionStatus === 'connected'
+                : connectionStatus === 'connected'
                   ? getMessage('disconnectButton')
                   : getMessage('connectButton')
             }}</span>
@@ -281,6 +281,9 @@ import {
   TabIcon,
   VectorIcon,
 } from './components/icons';
+
+const connectionStatus = ref<'disconnected' | 'connecting' | 'connected' | 'error'>('disconnected');
+const statusMessage = ref<string>('');
 
 const nativeConnectionStatus = ref<'unknown' | 'connected' | 'disconnected'>('unknown');
 const isConnecting = ref(false);
@@ -736,6 +739,37 @@ const copyMcpConfig = async () => {
     }, 2000);
   }
 };
+
+async function pingServer() {
+  if (isConnecting.value) return;
+  isConnecting.value = true;
+  connectionStatus.value = 'connecting';
+  statusMessage.value = 'Pinging server...';
+  console.log('Sending ping request to background script...');
+  try {
+    // eslint-disable-next-line no-undef
+    const response = await chrome.runtime.sendMessage({ action: 'ping-websocket' });
+    console.log('Response from background:', response);
+    if (response?.success) {
+      connectionStatus.value = 'connected';
+      statusMessage.value = `Connected! Server responded at: ${new Date(response.payload?.timestamp).toLocaleTimeString()}`; // 서버 응답 활용
+    } else {
+      connectionStatus.value = 'error';
+      statusMessage.value = `Error: ${response?.error || 'Unknown error'}`;
+    }
+  } catch (error: any) {
+    console.error('Error sending message to background:', error);
+    connectionStatus.value = 'error';
+    // Service Worker가 비활성 상태일 때 발생하는 에러 처리
+    if (error.message.includes('Receiving end does not exist')) {
+       statusMessage.value = 'Error: Background service is inactive. Try reloading the extension.';
+    } else {
+       statusMessage.value = `Error: ${error.message}`;
+    }
+  } finally {
+    isConnecting.value = false;
+  }
+}
 
 const testNativeConnection = async () => {
   if (isConnecting.value) return;

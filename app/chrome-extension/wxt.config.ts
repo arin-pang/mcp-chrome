@@ -2,6 +2,7 @@ import { defineConfig } from 'wxt';
 import { viteStaticCopy } from 'vite-plugin-static-copy';
 import { config } from 'dotenv';
 import { resolve } from 'path';
+import tailwindcss from "@tailwindcss/vite";
 
 config({ path: resolve(process.cwd(), '.env') });
 config({ path: resolve(process.cwd(), '.env.local') });
@@ -10,7 +11,7 @@ const CHROME_EXTENSION_KEY = process.env.CHROME_EXTENSION_KEY;
 
 // See https://wxt.dev/api/config.html
 export default defineConfig({
-  modules: ['@wxt-dev/module-vue'],
+  modules: ['@wxt-dev/module-react'],
   runner: {
     // 方案1: 禁用自动启动（推荐）
     disabled: true,
@@ -25,14 +26,16 @@ export default defineConfig({
     //   '--remote-debugging-port=9222',
     // ],
   },
-  manifest: {
+  manifest: {// action.default_popup이 없는지 확인
+    // If you want to use the activeTab permission or the browser.action.onClicked event, but don't want to show a popup:
+    action: {},
     // Use environment variable for the key, fallback to undefined if not set
     key: CHROME_EXTENSION_KEY,
-    default_locale: 'zh_CN',
+    default_locale: 'en',
     name: '__MSG_extensionName__',
     description: '__MSG_extensionDescription__',
     permissions: [
-      'nativeMessaging',
+      // 'nativeMessaging',
       'tabs',
       'activeTab',
       'scripting',
@@ -43,6 +46,10 @@ export default defineConfig({
       'bookmarks',
       'offscreen',
       'storage',
+      'alarms',
+      "storage",
+      "identity",
+      "tabs"
     ],
     host_permissions: ['<all_urls>'],
     web_accessible_resources: [
@@ -66,6 +73,7 @@ export default defineConfig({
   },
   vite: (env) => ({
     plugins: [
+      tailwindcss(),
       viteStaticCopy({
         targets: [
           {

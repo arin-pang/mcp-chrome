@@ -8,7 +8,7 @@ export const NATIVE_HOST = {
   NAME: 'com.chromemcp.nativehost',
   DEFAULT_PORT: 12306,
 } as const;
-
+export const CHROME_WS_PORT = 3333; // <-- 이 줄을 추가하세요
 // Chrome Extension Icons
 export const ICONS = {
   NOTIFICATION: 'icon/48.png',
