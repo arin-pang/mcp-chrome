@@ -13,7 +13,7 @@ import { randomUUID } from 'node:crypto';
 import { isInitializeRequest } from '@modelcontextprotocol/sdk/types.js';
 import { getMcpServer } from '../mcp/mcp-server';
 import fastifyJwt, { FastifyJwtNamespace, TokenOrHeader } from '@fastify/jwt'; // [수정] 1. @fastify/jwt 임포트
-import buildGetJwks, { GetJwks } from 'get-jwks';
+import { addAuthDecorator, addJwtVerifier } from '../auth';
 
 // declare module 'fastify' {
 //   interface FastifyInstance extends
@@ -61,11 +61,9 @@ export class Server {
   public isRunning = false; // Changed to public or provide a getter
   private transportsMap: Map<string, StreamableHTTPServerTransport | SSEServerTransport> =
     new Map();
-  private getJwks: GetJwks
 
   constructor() {
     this.fastify = Fastify({ logger: SERVER_CONFIG.LOGGER_ENABLED });
-    this.getJwks = buildGetJwks();
     // await this.setupPlugins();
     // await this.setupRoutes();
   }
@@ -82,31 +80,12 @@ export class Server {
     await this.fastify.register(cors, {
       origin: SERVER_CONFIG.CORS_ORIGIN,
     });
-    // [수정] 3. @fastify/jwt 플러그인을 등록합니다.
-    await this.fastify.register(fastifyJwt, {
-        decode: { complete: true },
-        secret: (request: FastifyRequest, token: TokenOrHeader) => {
-          const { header: { kid, alg }, payload: { iss } } = token
-          return this.getJwks.getPublicKey({ kid, domain: iss, alg })
-        },
-      // Bearer 토큰 파싱 설정
-      formatUser: (payload: any) => {
-        // request.user 객체에 payload 전체를 저장합니다.
-        return payload; 
-      },
-    });
+
+    await addJwtVerifier(this.fastify);
 
     // [수정] 4. 인증을 위한 데코레이터(헬퍼 함수)를 등록합니다.
     //    이 함수가 라우트에서 preHandler로 사용됩니다.
-    this.fastify.decorate("authenticate", async (request: FastifyRequest, reply: FastifyReply) => {
-      try {
-        // 토큰을 자동으로 검증하고 request.user에 payload를 채웁니다.
-        await request.jwtVerify();
-      } catch (err: any) {
-        // 토큰이 유효하지 않으면 401 에러 응답
-        reply.code(401).send({ error: `Unauthorized: ${err?.message}` });
-      }
-    });
+    addAuthDecorator(this.fastify);
   }
 
   private setupRoutes(): void {

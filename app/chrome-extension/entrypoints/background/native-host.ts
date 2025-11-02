@@ -20,27 +20,30 @@ const NATIVE_TOOL_NAMES = new Set([
 
 
 let ws: WebSocket | null = null;
-let isConnecting = false; // [추가] 서버로 보낸 요청 추적용 Map
 const pendingServerRequests: Map<
   string,
   { resolve: (value: any) => void; reject: (reason?: any) => void; timeoutId: NodeJS.Timeout }
 > = new Map();
+
+export function disconnectNativeHostListener() {
+  if (ws?.readyState === WebSocket.OPEN || ws?.readyState === WebSocket.CONNECTING) {
+    ws?.close();
+  }
+}
 /**
  * WebSocket 연결 및 리스너 초기화 함수
  */
-export function initNativeHostListener() {
-  if (ws || isConnecting) {
+export function initNativeHostListener(idToken: string) {
+  if (ws?.readyState === WebSocket.OPEN || ws?.readyState === WebSocket.CONNECTING) {
     return;
   }
 
-  isConnecting = true;
   console.log(`[WS] Connecting to WebSocket server at ${WS_URL}...`);
 
   try {
-    ws = new WebSocket(WS_URL);
+    ws = new WebSocket(`${WS_URL}?token=${idToken}`);
 
     ws.onopen = () => {
-      isConnecting = false;
       console.log('[WS] WebSocket connection established.');
       // TODO: 인증 토큰 전송 로직
 
@@ -65,7 +68,6 @@ export function initNativeHostListener() {
     ws.onclose = (event) => {
       console.warn(`[WS] WebSocket disconnected: ${event.code} ${event.reason}.`);
       ws = null;
-      isConnecting = false;
       // Ping 인터벌 중지
       if (pingIntervalId) clearInterval(pingIntervalId);
       pingIntervalId = null;
@@ -73,7 +75,9 @@ export function initNativeHostListener() {
       rejectAllPendingServerRequests('WebSocket disconnected');
       // 재연결 시도
       console.log(`[WS] Retrying connection in ${RECONNECT_DELAY_MS}ms...`);
-      setTimeout(initNativeHostListener, RECONNECT_DELAY_MS);
+      setTimeout(() => {
+        initNativeHostListener(idToken);
+      }, RECONNECT_DELAY_MS);
     };
 
     ws.onerror = (error) => {
@@ -81,9 +85,10 @@ export function initNativeHostListener() {
       // onclose가 자동으로 호출됨
     };
   } catch (error) {
-    isConnecting = false;
     console.error('[WS] WebSocket connection failed to initiate:', error);
-    setTimeout(initNativeHostListener, RECONNECT_DELAY_MS);
+    setTimeout(() => {
+      initNativeHostListener(idToken);
+    }, RECONNECT_DELAY_MS);
   }
 }
 /**

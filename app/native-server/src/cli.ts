@@ -12,7 +12,7 @@ import {
 import { BrowserType, parseBrowserType, detectInstalledBrowsers } from './scripts/browser-config';
 import serverInstance from './server';
 import { NATIVE_SERVER_PORT } from './constant';
-import chromeBridgeServer from './chrome-bridge-server';
+import chromeBridgeServer from './bridge';
 
 // Import writeNodePath from postinstall
 async function writeNodePath(): Promise<void> {

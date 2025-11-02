@@ -1,26 +1,29 @@
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import {
   CallToolRequestSchema,
+  CallToolRequest,
   CallToolResult,
   ListToolsRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js';
 import { NativeMessageType, TOOL_SCHEMAS } from 'chrome-mcp-shared';
-import chromeBridgeServer from '../chrome-bridge-server';
+import chromeBridgeServer from '../bridge';
 
 export const setupTools = (server: Server) => {
   // List tools handler
   server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: TOOL_SCHEMAS }));
 
   // Call tool handler
-  server.setRequestHandler(CallToolRequestSchema, async (request) =>
-    handleToolCall(request.params.name, request.params.arguments || {}),
+  // https://github.com/modelcontextprotocol/typescript-sdk/pull/158
+  server.setRequestHandler(CallToolRequestSchema, async (request: CallToolRequest, {sessionId: sid}) =>
+    handleToolCall(sid || '', request.params.name, request.params.arguments || {}),
   );
 };
 
-const handleToolCall = async (name: string, args: any): Promise<CallToolResult> => {
+const handleToolCall = async (sid: string, name: string, args: any): Promise<CallToolResult> => {
   try {
-    // 2. nativeMessagingHostInstance -> chromeBridgeServer 로 변경
+    // chromeBridgeServer로 sid를 전달합니다.
     const response = await chromeBridgeServer.sendRequestToExtensionAndWait(
+      sid, 
       {
         name,
         args,
