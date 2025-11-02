@@ -1,4 +1,4 @@
-import Fastify, { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
+import Fastify, { FastifyInstance, FastifyRequest, FastifyReply, preHandlerAsyncHookHandler } from 'fastify';
 import cors from '@fastify/cors';
 import {
   NATIVE_SERVER_PORT,
@@ -12,7 +12,45 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { randomUUID } from 'node:crypto';
 import { isInitializeRequest } from '@modelcontextprotocol/sdk/types.js';
 import { getMcpServer } from '../mcp/mcp-server';
+import fastifyJwt, { FastifyJwtNamespace, TokenOrHeader } from '@fastify/jwt'; // [수정] 1. @fastify/jwt 임포트
+import buildGetJwks, { GetJwks } from 'get-jwks';
 
+// declare module 'fastify' {
+//   interface FastifyInstance extends
+//   FastifyJwtNamespace<{
+//     jwtDecode: 'securityJwtDecode',
+//     jwtSign: 'securityJwtSign',
+//     jwtVerify: 'securityJwtVerify',
+//   }> { }
+// }
+declare module 'fastify' {
+  export interface FastifyInstance {
+    // 우리가 "authenticate"라는 이름으로 decorate한 핸들러의 타입입니다.
+    authenticate: preHandlerAsyncHookHandler;
+    user: {
+      sid: string;
+    }
+  }
+  interface FastifyJWT {
+  }
+}
+declare module '@fastify/jwt' {
+  interface FastifyJWT {
+    // 1. payload: JWT 토큰 생성(sign) 시 사용하는 데이터의 타입
+    payload: { 
+      sid: string;
+      // ...만약 JWT에 다른 속성을 넣었다면 여기에 추가...
+    };
+    
+    // 2. user: 여기가 request.user 객체의 타입을 정의하는 부분입니다.
+    //    request.jwtVerify()가 성공하면, 'payload'의 내용이
+    //    이 'user' 객체로 복사됩니다. (보통 payload와 동일하게 설정)
+    user: {
+      sid: string;
+      // ...payload와 동일하게 추가...
+    };
+  }
+}
 // Define request body type (if data needs to be retrieved from HTTP requests)
 interface ExtensionRequestPayload {
   data?: any; // Data you want to pass to the extension
@@ -23,17 +61,51 @@ export class Server {
   public isRunning = false; // Changed to public or provide a getter
   private transportsMap: Map<string, StreamableHTTPServerTransport | SSEServerTransport> =
     new Map();
+  private getJwks: GetJwks
 
   constructor() {
     this.fastify = Fastify({ logger: SERVER_CONFIG.LOGGER_ENABLED });
-    this.setupPlugins();
-    this.setupRoutes();
+    this.getJwks = buildGetJwks();
+    // await this.setupPlugins();
+    // await this.setupRoutes();
   }
 
+  public async init(): Promise<void> {
+    // [추가] 2. 플러그인(과 데코레이터)이 로드될 때까지 기다립니다.
+    await this.setupPlugins();
+    
+    // [추가] 3. 플러그인이 로드된 후에 라우트를 설정합니다.
+    this.setupRoutes();
+  }
 
   private async setupPlugins(): Promise<void> {
     await this.fastify.register(cors, {
       origin: SERVER_CONFIG.CORS_ORIGIN,
+    });
+    // [수정] 3. @fastify/jwt 플러그인을 등록합니다.
+    await this.fastify.register(fastifyJwt, {
+        decode: { complete: true },
+        secret: (request: FastifyRequest, token: TokenOrHeader) => {
+          const { header: { kid, alg }, payload: { iss } } = token
+          return this.getJwks.getPublicKey({ kid, domain: iss, alg })
+        },
+      // Bearer 토큰 파싱 설정
+      formatUser: (payload: any) => {
+        // request.user 객체에 payload 전체를 저장합니다.
+        return payload; 
+      },
+    });
+
+    // [수정] 4. 인증을 위한 데코레이터(헬퍼 함수)를 등록합니다.
+    //    이 함수가 라우트에서 preHandler로 사용됩니다.
+    this.fastify.decorate("authenticate", async (request: FastifyRequest, reply: FastifyReply) => {
+      try {
+        // 토큰을 자동으로 검증하고 request.user에 payload를 채웁니다.
+        await request.jwtVerify();
+      } catch (err: any) {
+        // 토큰이 유효하지 않으면 401 에러 응답
+        reply.code(401).send({ error: `Unauthorized: ${err?.message}` });
+      }
     });
   }
 
@@ -87,7 +159,12 @@ export class Server {
     });
 
     // POST /mcp: Handle client-to-server messages
-    this.fastify.post('/mcp', async (request, reply) => {
+    this.fastify.post('/mcp', { preHandler: [this.fastify.authenticate] }, async (request, reply) => {
+      
+      // 인증이 통과된 요청만 이 코드에 도달합니다.
+      // (선택사항) 토큰의 payload가 필요하면 request.user 객체에서 접근할 수 있습니다.
+      // this.fastify.log.info(`Authenticated user: ${request.user.id}`);
+
       const sessionId = request.headers['mcp-session-id'] as string | undefined;
       let transport: StreamableHTTPServerTransport | undefined = this.transportsMap.get(
         sessionId || '',
@@ -95,7 +172,8 @@ export class Server {
       if (transport) {
         // transport found, do nothing
       } else if (!sessionId && isInitializeRequest(request.body)) {
-        const newSessionId = randomUUID(); // Generate session ID
+        const newSessionId = request.user.sid; // Generate session ID
+        this.fastify.log.info(`NEW SID: ${newSessionId}`)
         transport = new StreamableHTTPServerTransport({
           sessionIdGenerator: () => newSessionId, // Use pre-generated ID
           onsessioninitialized: (initializedSessionId) => {

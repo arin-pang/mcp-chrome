@@ -199,6 +199,10 @@ program
     try {
       const mcpPort = parseInt(options.port, 10);
       
+      // [추가] 1. 서버 시작 전에 init()을 호출하여 플러그인과 라우트를 먼저 설정합니다.
+      console.log(colorText('Initializing MCP HTTP server (plugins, routes)...', 'blue'));
+      await serverInstance.init();
+
       console.log(colorText(`Starting MCP HTTP server on port ${mcpPort}...`, 'blue'));
       await serverInstance.start(mcpPort);
       

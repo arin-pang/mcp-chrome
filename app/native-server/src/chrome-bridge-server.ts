@@ -11,6 +11,19 @@ import {
   experimental_MCPClient as MCPClient,
 } from '@ai-sdk/mcp';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import { randomUUID } from 'node:crypto';
+import fastifyEnv from '@fastify/env'; // [추가] 1. @fastify/env 임포트
+// ...
+
+// [추가] 2. FastifyInstance 타입 확장에 config 추가
+declare module 'fastify' {
+  export interface FastifyInstance {
+    config: {
+      GOOGLE_API_KEY: string;
+    };
+  }
+}
+
 // NativeMessagingHost에서 가져온 타입
 interface PendingRequest {
   resolve: (value: any) => void;
@@ -26,40 +39,72 @@ interface ChatRequestBody {
     model?: string;
   };
 }
-const mcpServerUrl = new URL('http://127.0.0.1:56889/mcp');
+const mcpServerUrl = ('http://127.0.0.1:56889/mcp');
 
 class ChromeBridgeServer {
   private fastify: FastifyInstance;
   public isRunning = false;
   private chromeSocket: FastifyWebSocket | null = null;
   private pendingChromeRequests: Map<string, PendingRequest> = new Map();
-  private google: GoogleGenerativeAIProvider;
 
   constructor() {
     this.fastify = Fastify({ logger: SERVER_CONFIG.LOGGER_ENABLED });
-    this.google = createGoogleGenerativeAI({
-      apiKey: GOOGLE_API_KEY,
-    });
     this.setupRoutes();
   }
 
   private async setupRoutes(): Promise<void> {
+    await this.fastify.register(fastifyEnv, {
+      confKey: 'config', // fastify.config 객체에 설정을 저장
+      // .env 파일을 로드하도록 설정 (기본값이 true)
+      dotenv: {
+        debug: true,
+      },
+      // 여기에 환경 변수 스키마를 정의합니다. (NestJS의 Joi 스키마와 유사)
+      schema: {
+        type: 'object',
+        required: [ 'GOOGLE_API_KEY' ], // 필수 변수 지정
+        properties: {
+          GOOGLE_API_KEY: { type: 'string' },
+        }
+      }
+    });
+
     this.fastify.register(cors, {
       // origin: 'http://your-frontend-domain.com' // 실제 환경에서는 origin을 지정하세요.
       origin: '*', // 개발용 (모든 origin 허용)
     });
+    await this.fastify.register(websocket);
     this.fastify.post(
       '/api/chat',
       async (request: FastifyRequest<{ Body: ChatRequestBody }>, reply: FastifyReply) => {
         let mcpClient: MCPClient | null = null;
         try {
           const { messages, data } = request.body;
+          const authToken = request?.headers?.['authorization']?.substring(7)
 
           // https://ai-sdk.dev/docs/ai-sdk-core/mcp-tools
+          // mcpClient = await createMCPClient({
+          //   transport: new StreamableHTTPClientTransport(mcpServerUrl, {
+          //     // 세션ID는 MCP 서버에서 생성해서 리턴
+          //     // [수정] headers 객체를 추가하여 Bearer 토큰을 전달합니다.
+          //     // headers: {
+          //     //   'Authorization': `Bearer ${myAuthToken}`
+          //     // }
+          //   }),
+            
+          // });
+
+          const google = createGoogleGenerativeAI({
+            apiKey: this.fastify.config.GOOGLE_API_KEY,
+          });
           mcpClient = await createMCPClient({
-            transport: new StreamableHTTPClientTransport(mcpServerUrl, {
-              // sessionId: 'session_123',
-            }),
+            transport: {
+              type: 'http',
+              url: mcpServerUrl,
+              headers: {
+                'Authorization': `Bearer ${authToken}`
+              }
+            },
           });
 
           const tools = await mcpClient.tools();
@@ -73,7 +118,7 @@ class ChromeBridgeServer {
           const fastify = this.fastify
 
           const result = streamText({
-            model: this.google('gemini-2.5-flash'), // 원본 코드의 'gemini-2.5-pro'를 따름 (오타일 수 있음)
+            model: google('gemini-2.5-flash'), // 원본 코드의 'gemini-2.5-pro'를 따름 (오타일 수 있음)
             tools,
             messages: convertToModelMessages(messages),
             stopWhen: stepCountIs(200), // stop after a maximum of 5 steps if tools were called
@@ -146,7 +191,6 @@ class ChromeBridgeServer {
       },
     );
 
-    await this.fastify.register(websocket);
     this.fastify.get(
       '/ws/chrome',
       { websocket: true },

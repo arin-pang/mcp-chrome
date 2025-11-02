@@ -11,6 +11,7 @@ interface AuthConfig {
 // Auth0 토큰 응답 타입 정의
 interface TokenResponse {
   access_token?: string;
+  id_token?: string;
   error?: string;
   error_description?: string;
 }
@@ -23,12 +24,15 @@ const AUTH_CONFIG: AuthConfig = {
 
 export function useAuth() {
   const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [idToken, setIdToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    chrome.storage.local.get(["accessToken"], (result) => {
-      if (result.accessToken) {
+    chrome.storage.local.get(["accessToken", "idToken"], (result) => {
+      console.log('restored token', result);
+      if (result.accessToken && result.idToken) {
         setAccessToken(result.accessToken as string);
+        setIdToken(result.idToken as string)
       }
       setIsLoading(false);
     });
@@ -56,9 +60,11 @@ export function useAuth() {
 
       const tokenData: TokenResponse = await response.json();
 
-      if (tokenData.access_token) {
+      if (tokenData.access_token && tokenData.id_token) {
         setAccessToken(tokenData.access_token);
+        setIdToken(tokenData.id_token);
         chrome.storage.local.set({ accessToken: tokenData.access_token });
+        chrome.storage.local.set({ idToken: tokenData.id_token });
       } else {
         throw new Error(
           tokenData.error_description || "토큰 교환에 실패했습니다."
@@ -101,7 +107,9 @@ export function useAuth() {
   const logout = (): void => {
     // 1. 로컬 상태와 저장소에서 토큰 제거
     setAccessToken(null);
+    setIdToken(null);
     chrome.storage.local.remove(["accessToken"]);
+    chrome.storage.local.remove(["idToken"]);
 
     // 2. Auth0 로그아웃 URL 생성
     const logoutUrl = new URL(`https://${AUTH_CONFIG.domain}/v2/logout`);
@@ -143,5 +151,5 @@ export function useAuth() {
     });
   };
 
-  return { accessToken, isLoading, login, logout };
+  return { accessToken, idToken, isLoading, login, logout };
 }

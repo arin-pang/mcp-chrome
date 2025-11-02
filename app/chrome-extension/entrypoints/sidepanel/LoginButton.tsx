@@ -3,7 +3,7 @@ import { useAuth } from './hooks/useAuth';
 import { ChatComponent } from './components/chat-component';
 
 const LoginButton: React.FC = () => {
-  const { accessToken, isLoading, login, logout } = useAuth();
+  const { accessToken, idToken, isLoading, login, logout } = useAuth();
 
   if (isLoading) {
     return <p>로딩 중...</p>;
@@ -13,7 +13,7 @@ const LoginButton: React.FC = () => {
     <div>
       {accessToken ? (
         <div>
-        <ChatComponent />
+          {idToken?.length ? <ChatComponent idToken={idToken}/> : null}
           <button onClick={logout}>로그아웃</button>
         </div>
       ) : (
