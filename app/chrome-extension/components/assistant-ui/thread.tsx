@@ -24,14 +24,14 @@ import { LazyMotion, MotionConfig, domAnimation } from "motion/react";
 import * as m from "motion/react-m";
 
 import { Button } from "@/components/ui/button";
-import { MarkdownText } from "@/components/markdown-text";
-import { ToolFallback } from "@/components/tool-fallback";
-import { TooltipIconButton } from "@/components/tooltip-icon-button";
+import { MarkdownText } from "@/components/assistant-ui/markdown-text";
+import { ToolFallback } from "@/components/assistant-ui/tool-fallback";
+import { TooltipIconButton } from "@/components/assistant-ui/tooltip-icon-button";
 import {
   ComposerAddAttachment,
   ComposerAttachments,
   UserMessageAttachments,
-} from "@/components/attachment";
+} from "@/components/assistant-ui/attachment";
 
 import { cn } from "@/lib/utils";
 
@@ -126,16 +126,6 @@ const ThreadSuggestions: FC = () => {
           title: "Explain React hooks",
           label: "like useState and useEffect",
           action: "Explain React hooks like useState and useEffect",
-        },
-        {
-          title: "Write a SQL query",
-          label: "to find top customers",
-          action: "Write a SQL query to find top customers",
-        },
-        {
-          title: "Create a meal plan",
-          label: "for healthy weight loss",
-          action: "Create a meal plan for healthy weight loss",
         },
       ].map((suggestedAction, index) => (
         <m.div

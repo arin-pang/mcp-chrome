@@ -129,7 +129,7 @@ export function useAuth() {
       // 리스너 함수 정의 (나중에 제거하기 위해 변수에 할당)
       const listener = (
         updatedTabId: number,
-        changeInfo: chrome.tabs.OnUpdatedInfo,
+        changeInfo: chrome.tabs.TabChangeInfo,
         tab: chrome.tabs.Tab
       ) => {
         // 우리가 만든 탭이 맞고, 로딩이 완료되었으며, URL이 최종 목적지와 일치하는지 확인

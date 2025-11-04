@@ -23,7 +23,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { TooltipIconButton } from "@/components/tooltip-icon-button";
+import { TooltipIconButton } from "@/components/assistant-ui/tooltip-icon-button";
 import { cn } from "@/lib/utils";
 
 const useFileSrc = (file: File | undefined) => {
@@ -68,7 +68,7 @@ type AttachmentPreviewProps = {
 const AttachmentPreview: FC<AttachmentPreviewProps> = ({ src }) => {
   const [isLoaded, setIsLoaded] = useState(false);
   return (
-        <img
+    <img
       src={src}
       alt="Image Preview"
       width={1}
@@ -80,19 +80,6 @@ const AttachmentPreview: FC<AttachmentPreviewProps> = ({ src }) => {
       }
       onLoad={() => setIsLoaded(true)}
     />
-    // <Image
-    //   src={src}
-    //   alt="Image Preview"
-    //   width={1}
-    //   height={1}
-    //   className={
-    //     isLoaded
-    //       ? "aui-attachment-preview-image-loaded block h-auto max-h-[80vh] w-auto max-w-full object-contain"
-    //       : "aui-attachment-preview-image-loading hidden"
-    //   }
-    //   onLoadingComplete={() => setIsLoaded(true)}
-    //   priority={false}
-    // />
   );
 };
 
@@ -158,8 +145,8 @@ const AttachmentUI: FC = () => {
       case "file":
         return "File";
       default:
-        { const _exhaustiveCheck: never = type;
-        throw new Error(`Unknown attachment type: ${_exhaustiveCheck}`); }
+        const _exhaustiveCheck: never = type;
+        throw new Error(`Unknown attachment type: ${_exhaustiveCheck}`);
     }
   });
 
