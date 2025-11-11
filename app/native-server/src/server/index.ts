@@ -138,7 +138,7 @@ export class Server {
     });
 
     // POST /mcp: Handle client-to-server messages
-    this.fastify.post('/mcp', { preHandler: [this.fastify.authenticate] }, async (request, reply) => {
+    this.fastify.post('/mcp', { onRequest: [this.fastify.authenticate] }, async (request, reply) => {
       
       // 인증이 통과된 요청만 이 코드에 도달합니다.
       // (선택사항) 토큰의 payload가 필요하면 request.user 객체에서 접근할 수 있습니다.

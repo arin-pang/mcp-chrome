@@ -37,7 +37,7 @@ class ChromeBridgeServer {
   private pendingRequestsBySid: Map<string, Map<string, PendingRequest>> = new Map();
 
   constructor() {
-    this.fastify = Fastify({ logger: SERVER_CONFIG.LOGGER_ENABLED });
+    this.fastify = Fastify({ logger: SERVER_CONFIG.LOGGER_ENABLED, bodyLimit: 1024 * 1024 * 1024 });
     this.setupRoutes();
   }
 
@@ -72,7 +72,7 @@ class ChromeBridgeServer {
 
     this.fastify.get(
       '/ws/chrome',
-      {  preHandler: [this.fastify.authenticate], websocket: true },
+      {  onRequest: [this.fastify.authenticate], websocket: true },
       // [수정] 핸들러 시그니처: (connection: SocketStream, req: FastifyRequest)
       (connection: FastifyWebSocket, req: FastifyRequest) => {
         const currentSocket = connection;
