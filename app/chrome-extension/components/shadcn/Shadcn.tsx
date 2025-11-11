@@ -13,6 +13,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip';
 import { ModelPicker } from './ModelPicker';
 import { Thread } from '@/components/assistant-ui/thread';
 import { ThreadList, ThreadListProps } from '@/components/assistant-ui/thread-list';
+import { CategorizedThreadList, CategorizedThreadListProps } from '../assistant-ui/categorized-thread-list';
 
 type ButtonWithTooltipProps = ComponentPropsWithRef<typeof Button> & {
   tooltip: string;
@@ -47,9 +48,9 @@ const TopLeft: FC = () => {
   );
 };
 
-type MainLeftProps = ThreadListProps;
+type MainLeftProps = CategorizedThreadListProps;
 const MainLeft: FC<MainLeftProps> = ({
-  threads,
+  categories,
   activeThreadId,
   onNewThread,
   onThreadSelect,
@@ -57,8 +58,8 @@ const MainLeft: FC<MainLeftProps> = ({
   onThreadDelete,
 }) => {
   return (
-    <ThreadList
-      threads={threads}
+    <CategorizedThreadList
+      categories={categories}
       activeThreadId={activeThreadId}
       onNewThread={onNewThread}
       onThreadSelect={onThreadSelect}
@@ -68,9 +69,9 @@ const MainLeft: FC<MainLeftProps> = ({
   );
 };
 
-type LeftBarSheetProps = ThreadListProps;
+type LeftBarSheetProps = CategorizedThreadListProps;
 const LeftBarSheet: FC<LeftBarSheetProps> = ({
-  threads,
+  categories,
   activeThreadId,
   onNewThread,
   onThreadSelect,
@@ -90,7 +91,7 @@ const LeftBarSheet: FC<LeftBarSheetProps> = ({
           <TopLeft />
           <div className="mt-10" />
           <MainLeft
-            threads={threads}
+            categories={categories}
             activeThreadId={activeThreadId}
             onNewThread={onNewThread}
             onThreadSelect={onThreadSelect}
@@ -103,19 +104,22 @@ const LeftBarSheet: FC<LeftBarSheetProps> = ({
   );
 };
 
-type HeaderProps = ThreadListProps;
+type HeaderProps = CategorizedThreadListProps & {
+  onClickSettings: () => void;
+};
 const Header: FC<HeaderProps> = ({
-  threads,
+  categories,
   activeThreadId,
   onNewThread,
   onThreadSelect,
   onThreadTitleChange,
   onThreadDelete,
+  onClickSettings,
 }) => {
   return (
     <header className="flex gap-2">
       <LeftBarSheet
-        threads={threads}
+        categories={categories}
         activeThreadId={activeThreadId}
         onNewThread={onNewThread}
         onThreadSelect={onThreadSelect}
@@ -137,6 +141,7 @@ const Header: FC<HeaderProps> = ({
         size="icon"
         tooltip="Settings"
         side="bottom"
+        onClick={onClickSettings}
       >
         <SettingsIcon className="size-4" />
       </ButtonWithTooltip>
@@ -145,15 +150,18 @@ const Header: FC<HeaderProps> = ({
   );
 };
 
-type ShadcnProps = ThreadListProps;
+type ShadcnProps = CategorizedThreadListProps & {
+  onClickSettings: () => void;
+};
 
 export const Shadcn: FC<ShadcnProps> = ({
-  threads,
+  categories,
   activeThreadId,
   onNewThread,
   onThreadSelect,
   onThreadTitleChange,
   onThreadDelete,
+  onClickSettings,
 }) => {
   const sideStyle = 'bg-muted/40 px-3 py-2';
   const topStyle = 'border-b';
@@ -166,7 +174,7 @@ export const Shadcn: FC<ShadcnProps> = ({
       </div>
       <div className={cn(sideStyle, leftStyle, 'overflow-y-auto')}>
         <MainLeft
-          threads={threads}
+          categories={categories}
           activeThreadId={activeThreadId}
           onNewThread={onNewThread}
           onThreadSelect={onThreadSelect}
@@ -176,12 +184,13 @@ export const Shadcn: FC<ShadcnProps> = ({
       </div>
       <div className={cn(sideStyle, topStyle)}>
         <Header
-          threads={threads}
+          categories={categories}
           activeThreadId={activeThreadId}
           onNewThread={onNewThread}
           onThreadSelect={onThreadSelect}
           onThreadTitleChange={onThreadTitleChange}
           onThreadDelete={onThreadDelete}
+          onClickSettings={onClickSettings}
         />
       </div>
       <div className="overflow-hidden bg-background">

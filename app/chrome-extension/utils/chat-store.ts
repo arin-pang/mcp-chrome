@@ -1,5 +1,6 @@
 import { generateId } from 'ai';
 import { UIMessage } from 'ai';
+import Bowser from 'bowser';
 
 const CHAT_KEY_PREFIX = 'chat'
 const THREAD_LIST_KEY = 'thread_list';
@@ -121,4 +122,30 @@ export async function updateThreadTitle(
   await saveThreadList(updatedThreads);
 
   return updatedThreads;
+}
+
+
+interface BrowserInfo {
+  osName: string | undefined;
+  osVersion: string | undefined;
+  browserName: string | undefined;
+  browserVersion: string | undefined;
+}
+
+/**
+ * User-Agent 문자열에서 OS, 브라우저 이름, 브라우저 버전을 추출합니다.
+ * @param userAgentString (예: request.headers['user-agent'])
+ * @returns 
+ */
+export function parseUserAgent(userAgentString: string): BrowserInfo {
+  // 1. User-Agent 문자열을 파서에 전달합니다.
+  const result = Bowser.parse(userAgentString);
+
+  // 2. 필요한 정보만 추출하여 반환합니다.
+  return {
+    osName: result.os.name,           // 예: "Windows"
+    osVersion: result.os.version,       // 예: "10"
+    browserName: result.browser.name,   // 예: "Chrome"
+    browserVersion: result.browser.version, // 예: "125.0.0.0"
+  };
 }

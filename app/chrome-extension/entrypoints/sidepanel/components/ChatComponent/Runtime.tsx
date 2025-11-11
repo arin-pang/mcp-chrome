@@ -3,22 +3,24 @@ import { useChatRuntime } from '@assistant-ui/react-ai-sdk';
 import { DefaultChatTransport, UIMessage } from 'ai';
 import { Shadcn } from '@/components/shadcn/Shadcn';
 import { saveChat, Thread } from '@/utils/chat-store';
+import { ThreadCategory } from '@/components/assistant-ui/categorized-thread-list';
 
 type ChatRuntimeProps = {
+  userHosts: ThreadCategory[];
   chatId: string;
   idToken: string;
-  threads: Thread[];
   initialMessages: UIMessage[];
   onNewThread: () => void;
   onThreadSelect: (id: string) => void;
   onThreadTitleChange: (id: string, newTitle: string) => void;
   onThreadDelete: (id: string) => void;
+  onClickSettings: () => void;
 };
 
 export function ChatRuntime({
+  userHosts,
   chatId,
   idToken,
-  threads,
   initialMessages,
   ...handlers
 }: ChatRuntimeProps) {
@@ -42,12 +44,13 @@ export function ChatRuntime({
   return (
     <AssistantRuntimeProvider runtime={runtime}>
       <Shadcn
-        threads={threads}
+        categories={userHosts}
         activeThreadId={chatId}
         onNewThread={handlers.onNewThread}
         onThreadSelect={handlers.onThreadSelect}
         onThreadTitleChange={handlers.onThreadTitleChange}
         onThreadDelete={handlers.onThreadDelete}
+        onClickSettings={handlers.onClickSettings}
       />
     </AssistantRuntimeProvider>
   );

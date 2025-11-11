@@ -3,15 +3,17 @@ import { loadChat, Thread } from '@/utils/chat-store';
 import { useState, useEffect } from 'react';
 import { ChatRuntime } from './Runtime';
 import { Loader2 } from 'lucide-react';
+import { ThreadCategory } from '@/components/assistant-ui/categorized-thread-list';
 
 type ChatSessionProps = {
+  userHosts: ThreadCategory[];
   chatId: string;
   idToken: string;
-  threads: Thread[];
   onNewThread: () => void;
   onThreadSelect: (id: string) => void;
   onThreadTitleChange: (id: string, newTitle: string) => void;
   onThreadDelete: (id: string) => void;
+  onClickSettings: () => void;
 };
 
 export function ChatSession({ chatId, ...props }: ChatSessionProps) {

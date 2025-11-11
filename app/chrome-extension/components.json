@@ -12,11 +12,11 @@
   },
   "iconLibrary": "lucide",
   "aliases": {
-    "components": "@/components",
-    "utils": "@/lib/utils",
-    "ui": "@/components/ui",
-    "lib": "@/lib",
-    "hooks": "@/hooks"
+    "components": "@/chrome-extension/components",
+    "utils": "@/chrome-extension/lib/utils",
+    "ui": "@/chrome-extension/components/ui",
+    "lib": "@/chrome-extension/lib",
+    "hooks": "@/chrome-extension/hooks"
   },
   "registries": {}
 }
