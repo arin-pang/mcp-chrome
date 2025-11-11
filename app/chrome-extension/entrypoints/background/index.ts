@@ -44,9 +44,9 @@ export default defineBackground(() => {
   chrome.storage.onChanged.addListener((changes, areaName) => {
     // 'local' 스토리지에서 'idToken' 키가 변경되었을 때만 반응
     if (areaName === 'local' && changes.idToken) {
-      console.log('Background: idToken storage changed, re-evaluating native host connection.');
-      // changes.idToken.newValue (새 값)를 기준으로 함수 호출
-      checkAndInitNativeHost(changes.idToken.newValue);
+        console.log('Background: idToken storage changed, re-evaluating native host connection.');
+        // changes.idToken.newValue (새 값)를 기준으로 함수 호출
+        checkAndInitNativeHost(changes.idToken.newValue);
     }
   });
 
