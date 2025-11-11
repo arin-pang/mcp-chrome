@@ -28,15 +28,49 @@ export function useAuth() {
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   useEffect(() => {
+    // 1. [기존 로직] 컴포넌트 마운트 시 스토리지에서 토큰을 한 번 읽어옵니다.
     chrome.storage.local.get(["accessToken", "idToken"], (result) => {
       console.log('restored token', result);
       if (result.accessToken && result.idToken) {
         setAccessToken(result.accessToken as string);
-        setIdToken(result.idToken as string)
+        setIdToken(result.idToken as string);
       }
       setIsLoading(false);
     });
-  }, []);
+
+    // 2. [✅ 핵심 추가] 스토리지 변경 감지 리스너 정의
+    const storageListener = (
+      changes: { [key: string]: chrome.storage.StorageChange },
+      areaName: string
+    ) => {
+      // 'local' 스토리지에서 변경이 감지되면
+      if (areaName === 'local') {
+        
+        // accessToken이 변경되었는지 확인
+        if (changes.accessToken) {
+          // 변경된 값이 있으면(로그인) 그 값을,
+          // 없으면(로그아웃) null을 React 상태에 반영합니다.
+          console.log('Access token changed, updating state:', changes.accessToken.newValue);
+          setAccessToken(changes.accessToken.newValue || null);
+        }
+
+        // idToken이 변경되었는지 확인
+        if (changes.idToken) {
+          console.log('ID token changed, updating state:', changes.idToken.newValue);
+          setIdToken(changes.idToken.newValue || null);
+        }
+      }
+    };
+
+    // 3. [✅ 핵심 추가] 리스너를 등록합니다.
+    chrome.storage.onChanged.addListener(storageListener);
+
+    // 4. [✅ 핵심 추가] 컴포넌트가 언마운트될 때 리스너를 제거합니다. (메모리 누수 방지)
+    return () => {
+      chrome.storage.onChanged.removeListener(storageListener);
+    };
+
+  }, []); // 의존성 배열은 비워두는 것이 맞습니다.
 
   const exchangeCodeForToken = async (
     code: string,
@@ -61,8 +95,6 @@ export function useAuth() {
       const tokenData: TokenResponse = await response.json();
 
       if (tokenData.access_token && tokenData.id_token) {
-        setAccessToken(tokenData.access_token);
-        setIdToken(tokenData.id_token);
         chrome.storage.local.set({ accessToken: tokenData.access_token });
         chrome.storage.local.set({ idToken: tokenData.id_token });
       } else {
